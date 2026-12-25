@@ -49,6 +49,7 @@ $argsList = @(
     "$root\src\CustomizationManager.cs",
     "$root\src\TweakManager.cs",
     "$root\src\OptimizerTools.cs",
+    "$root\src\ActivationPage.cs",
     "$root\src\MainWindow.cs"
 )
 

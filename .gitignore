@@ -8,3 +8,15 @@ bin/
 obj/
 Thumbs.db
 desktop.ini
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.pdb
+secrets.json
+credentials.json

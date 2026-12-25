@@ -369,17 +369,23 @@ namespace ZenizApp
 
                     string safePath = installerPath.Replace("'", "''");
                     string psCmd =
+                        "$ErrorActionPreference = 'Stop'; " +
                         "$img = Mount-DiskImage -ImagePath '" + safePath + "' -PassThru; " +
                         "Start-Sleep -Milliseconds 700; " +
                         "$vol = ($img | Get-Volume | Select-Object -First 1); " +
                         "if ($vol -and $vol.DriveLetter) { " +
                         "$drv = $vol.DriveLetter + ':\\'; " +
                         "$setup = Join-Path $drv 'Setup.exe'; " +
-                        "if (Test-Path $setup) { Write-Output ('Запуск ' + $setup); Start-Process -FilePath $setup -Wait } " +
-                        "else { Start-Process explorer.exe $drv } " +
+                        "if (Test-Path $setup) { Write-Output ('Запуск ' + $setup); $process = Start-Process -FilePath $setup -Wait -PassThru; exit $process.ExitCode } " +
+                        "else { throw 'В образе не найден Setup.exe.' } " +
                         "} else { Write-Error 'Не удалось получить букву смонтированного диска.' }";
 
                     int imgCode = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psCmd + "\"", log, true, false);
+                    if (imgCode == 3010)
+                    {
+                        log(LogLevel.Warning, "Для завершения установки требуется перезагрузка.");
+                        return true;
+                    }
                     if (imgCode == 0)
                     {
                         log(LogLevel.Success, string.Format("Установщик {0} завершил работу.", app.Name));

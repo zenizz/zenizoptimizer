@@ -387,6 +387,10 @@ namespace ZenizApp
                 }
             };
 
+            new ActivationPage(_win,
+                delegate { SwitchPage(Find<FrameworkElement>("PageActivation")); },
+                delegate { _txtAppSearch.Text = "Office"; _navApps.IsChecked = true; });
+
             // Main Nav
             _navHome.Checked += delegate { SwitchPage(_pageHome); };
             _navApps.Checked += delegate { SwitchPage(_pageApps); };
@@ -405,6 +409,7 @@ namespace ZenizApp
             _btnQuickDns.Click += async delegate { await RunFlushDnsAsync(); };
 
             // Apps
+            _pageApps.SizeChanged += delegate { _appsGridPanel.Columns = _pageApps.ActualWidth < 750 ? 1 : 2; };
             _txtAppSearch.TextChanged += delegate
             {
                 _txtAppSearchPlaceholder.Visibility = string.IsNullOrEmpty(_txtAppSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -667,6 +672,8 @@ namespace ZenizApp
 
         private void SwitchPage(FrameworkElement target)
         {
+            var activation = Find<FrameworkElement>("PageActivation");
+            activation.Visibility = target == activation ? Visibility.Visible : Visibility.Collapsed;
             _pageHome.Visibility = target == _pageHome ? Visibility.Visible : Visibility.Collapsed;
             _pageApps.Visibility = target == _pageApps ? Visibility.Visible : Visibility.Collapsed;
             _pageBypasses.Visibility = target == _pageBypasses ? Visibility.Visible : Visibility.Collapsed;
@@ -717,25 +724,25 @@ namespace ZenizApp
             _txtSideBuild.Text = sys.OsBuild;
             _txtHeroHardware.Text = string.Format("{0}  •  {1}  •  {2}", sys.OsName, sys.CpuName, sys.RamText);
 
-            _dotWinget.Fill = MakeBrush(sys.HasWinget ? "#10B981" : "#EF4444");
+            _dotWinget.Fill = MakeBrush("#E6E6E6");
             _txtSideWinget.Text = sys.HasWinget ? "WinGet доступен" : "WinGet не найден (Direct)";
 
             if (sys.IsAdmin)
             {
                 _btnAdminBadge.Style = (Style)Application.Current.FindResource("SecondaryButton");
-                _adminDot.Fill = MakeBrush("#10B981");
+                _adminDot.Fill = MakeBrush("#E6E6E6");
                 _txtAdminBadge.Text = "Администратор";
-                _txtAdminBadge.Foreground = MakeBrush("#A7F3D0");
-                _dotSideAdmin.Fill = MakeBrush("#10B981");
+                _txtAdminBadge.Foreground = MakeBrush("#E6E6E6");
+                _dotSideAdmin.Fill = MakeBrush("#E6E6E6");
                 _txtSideAdmin.Text = "Права администратора";
             }
             else
             {
                 _btnAdminBadge.Style = (Style)Application.Current.FindResource("AdminDangerButton");
-                _adminDot.Fill = MakeBrush("#FEE2E2");
+                _adminDot.Fill = MakeBrush("#E6E6E6");
                 _txtAdminBadge.Text = "Выдать права администратора";
                 _txtAdminBadge.Foreground = MakeBrush("#FFFFFF");
-                _dotSideAdmin.Fill = MakeBrush("#EF4444");
+                _dotSideAdmin.Fill = MakeBrush("#E6E6E6");
                 _txtSideAdmin.Text = "Без прав админа";
             }
         }
@@ -771,6 +778,7 @@ namespace ZenizApp
         private void RenderAppCards()
         {
             _appsGridPanel.Children.Clear();
+            _appsGridPanel.Columns = _pageApps.ActualWidth > 0 && _pageApps.ActualWidth < 750 ? 1 : 2;
             string query = (_txtAppSearch.Text ?? "").Trim().ToLowerInvariant();
             foreach (var app in _apps)
             {
@@ -783,6 +791,14 @@ namespace ZenizApp
                 }
                 _appsGridPanel.Children.Add(BuildAppCard(app));
             }
+            ShowEmptySearch(_appsGridPanel);
+        }
+
+        private static void ShowEmptySearch(Panel panel)
+        {
+            if (panel.Children.Count == 0)
+                panel.Children.Add(new TextBlock { Text = "Ничего не найдено. Измените фильтр.",
+                    Foreground = MakeBrush("#BDBDBD"), Margin = new Thickness(4, 12, 0, 0) });
         }
 
         private UIElement BuildAppCard(AppItem app)
@@ -790,7 +806,7 @@ namespace ZenizApp
             var card = new Border
             {
                 Background = MakeBrush("#0F0F0F"),
-                BorderBrush = MakeBrush(app.IsSelected ? "#5B7CFA" : "#242424"),
+                BorderBrush = MakeBrush(app.IsSelected ? "#E6E6E6" : "#242424"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(15, 14, 15, 14),
@@ -832,16 +848,16 @@ namespace ZenizApp
             top.Children.Add(iconBox);
 
             var titleStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var nameRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var nameRow = new WrapPanel { Orientation = Orientation.Horizontal };
             nameRow.Children.Add(new TextBlock
             {
                 Text = app.Name,
                 FontSize = 14.5,
                 FontFamily = new FontFamily("Segoe UI Semibold"),
-                Foreground = MakeBrush("#F8FAFC"),
+                Foreground = MakeBrush("#F7F7F7"),
                 VerticalAlignment = VerticalAlignment.Center
             });
-            nameRow.Children.Add(MakePill(app.Category, "#1A1A1A", "#A1A1AA"));
+            nameRow.Children.Add(MakePill(app.Category, "#1A1A1A", "#B5B5B5"));
             titleStack.Children.Add(nameRow);
 
             var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
@@ -849,7 +865,7 @@ namespace ZenizApp
             {
                 Width = 6.5,
                 Height = 6.5,
-                Fill = MakeBrush(app.IsInstalled ? "#10B981" : "#71717A"),
+                Fill = MakeBrush(app.IsInstalled ? "#E6E6E6" : "#989898"),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 6, 0)
             });
@@ -857,9 +873,9 @@ namespace ZenizApp
             {
                 Text = app.IsInstalled ? "Установлено" : "Не установлено",
                 FontSize = 11.5,
-                Foreground = MakeBrush(app.IsInstalled ? "#34D399" : "#A1A1AA")
+                Foreground = MakeBrush(app.IsInstalled ? "#E6E6E6" : "#B5B5B5")
             });
-            statusRow.Children.Add(new TextBlock { Text = "  •  " + app.BadgeText, FontSize = 11, Foreground = MakeBrush("#71717A") });
+            statusRow.Children.Add(new TextBlock { Text = "  •  " + app.BadgeText, FontSize = 11, Foreground = MakeBrush("#989898") });
             titleStack.Children.Add(statusRow);
             Grid.SetColumn(titleStack, 1);
             top.Children.Add(titleStack);
@@ -871,7 +887,7 @@ namespace ZenizApp
                 VerticalAlignment = VerticalAlignment.Top,
                 ToolTip = "Выбрать для пакетной установки"
             };
-            chk.Checked += delegate { app.IsSelected = true; card.BorderBrush = MakeBrush("#5B7CFA"); UpdateSelectedAppsCounter(); };
+            chk.Checked += delegate { app.IsSelected = true; card.BorderBrush = MakeBrush("#E6E6E6"); UpdateSelectedAppsCounter(); };
             chk.Unchecked += delegate { app.IsSelected = false; card.BorderBrush = MakeBrush("#242424"); UpdateSelectedAppsCounter(); };
             Grid.SetColumn(chk, 2);
             top.Children.Add(chk);
@@ -882,7 +898,7 @@ namespace ZenizApp
             {
                 Text = app.Description,
                 FontSize = 12,
-                Foreground = MakeBrush("#A1A1AA"),
+                Foreground = MakeBrush("#B5B5B5"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 10, 0, 12),
                 MinHeight = 32
@@ -939,11 +955,12 @@ namespace ZenizApp
             try
             {
                 OpenLogDrawerIfClosed();
-                await InstallerEngine.InstallAppAsync(app, preferDirect, Log, HandleProgress);
+                bool ok = await InstallerEngine.InstallAppAsync(app, preferDirect, Log, HandleProgress);
+                if (ok) app.IsSelected = false;
                 await Task.Run(delegate { AppCatalog.RefreshInstalledStates(_apps); });
                 RenderAppCards();
                 UpdateKpis();
-                SetStatus("Готово: " + app.Name, false, 0);
+                SetStatus((ok ? "Готово: " : "Ошибка установки: ") + app.Name, false, 0);
             }
             finally
             {
@@ -973,7 +990,7 @@ namespace ZenizApp
                     if (ok) { okCount++; app.IsSelected = false; }
                 }
                 await Task.Run(delegate { AppCatalog.RefreshInstalledStates(_apps); });
-                Log(LogLevel.Success, string.Format("Пакетная установка завершена: успешно {0} из {1}.", okCount, targets.Count));
+                Log(okCount == targets.Count ? LogLevel.Success : okCount == 0 ? LogLevel.Error : LogLevel.Warning, string.Format("Пакетная установка завершена: успешно {0} из {1}.", okCount, targets.Count));
                 SetStatus(string.Format("Установлено {0} из {1} программ", okCount, targets.Count), false, 0);
             }
             finally
@@ -992,16 +1009,16 @@ namespace ZenizApp
             var tg = BypassManager.GetTgProxyState();
             if (tg.IsInstalled)
             {
-                _badgeTgStatus.Background = MakeBrush(tg.IsRunning ? "#0E352B" : "#18293D");
+                _badgeTgStatus.Background = MakeBrush("#202020");
                 _txtTgStatus.Text = tg.IsRunning ? "Запущен" : "Установлен";
-                _txtTgStatus.Foreground = MakeBrush(tg.IsRunning ? "#34D399" : "#7DD3FC");
+                _txtTgStatus.Foreground = MakeBrush("#E6E6E6");
                 _btnTgInstall.Content = "Обновить (GitHub)";
             }
             else
             {
                 _badgeTgStatus.Background = MakeBrush("#1F1F1F");
                 _txtTgStatus.Text = "Не установлен";
-                _txtTgStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtTgStatus.Foreground = MakeBrush("#B5B5B5");
                 _btnTgInstall.Content = "Скачать с GitHub";
             }
 
@@ -1017,16 +1034,16 @@ namespace ZenizApp
             var zap = BypassManager.GetZapretState();
             if (zap.IsInstalled)
             {
-                _badgeZapretStatus.Background = MakeBrush(zap.IsRunning ? "#0E352B" : "#1F2442");
+                _badgeZapretStatus.Background = MakeBrush("#202020");
                 _txtZapretStatus.Text = zap.IsRunning ? "winws активен" : "Установлен";
-                _txtZapretStatus.Foreground = MakeBrush(zap.IsRunning ? "#34D399" : "#A5B4FC");
+                _txtZapretStatus.Foreground = MakeBrush("#E6E6E6");
                 _btnZapretInstall.Content = "Обновить (GitHub ZIP)";
             }
             else
             {
                 _badgeZapretStatus.Background = MakeBrush("#1F1F1F");
                 _txtZapretStatus.Text = "Не установлен";
-                _txtZapretStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtZapretStatus.Foreground = MakeBrush("#B5B5B5");
                 _btnZapretInstall.Content = "Скачать с GitHub (ZIP)";
             }
 
@@ -1054,16 +1071,16 @@ namespace ZenizApp
             var ag = BypassManager.GetAgUnlockerState();
             if (ag.IsInstalled)
             {
-                _badgeAgStatus.Background = MakeBrush(ag.IsRunning ? "#0E352B" : "#142C2A");
+                _badgeAgStatus.Background = MakeBrush("#202020");
                 _txtAgStatus.Text = ag.IsRunning ? "Запущен" : "Установлен";
-                _txtAgStatus.Foreground = MakeBrush(ag.IsRunning ? "#34D399" : "#6EE7B7");
+                _txtAgStatus.Foreground = MakeBrush("#E6E6E6");
                 _btnAgInstall.Content = "Обновить (GitHub)";
             }
             else
             {
                 _badgeAgStatus.Background = MakeBrush("#1F1F1F");
                 _txtAgStatus.Text = "Не установлен";
-                _txtAgStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtAgStatus.Foreground = MakeBrush("#B5B5B5");
                 _btnAgInstall.Content = "Скачать с GitHub";
             }
 
@@ -1154,6 +1171,7 @@ namespace ZenizApp
                 }
                 _tweaksListPanel.Children.Add(BuildTweakRow(tweak));
             }
+            ShowEmptySearch(_tweaksListPanel);
             _suppressTweakEvents = false;
         }
 
@@ -1162,7 +1180,7 @@ namespace ZenizApp
             var border = new Border
             {
                 Background = MakeBrush("#0F0F0F"),
-                BorderBrush = MakeBrush(tweak.IsApplied ? "#2A3E68" : "#242424"),
+                BorderBrush = MakeBrush(tweak.IsApplied ? "#858585" : "#242424"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(11),
                 Padding = new Thickness(16, 12, 16, 12),
@@ -1181,21 +1199,21 @@ namespace ZenizApp
                 Text = tweak.Title,
                 FontSize = 13.5,
                 FontFamily = new FontFamily("Segoe UI Semibold"),
-                Foreground = MakeBrush("#F8FAFC"),
+                Foreground = MakeBrush("#F7F7F7"),
                 VerticalAlignment = VerticalAlignment.Center
             });
-            header.Children.Add(MakePill(tweak.Category, "#1A1A1A", "#A1A1AA"));
+            header.Children.Add(MakePill(tweak.Category, "#1A1A1A", "#B5B5B5"));
             bool safe = tweak.RiskBadge == "Безопасно";
-            header.Children.Add(MakePill(tweak.RiskBadge, safe ? "#102B24" : "#2D2114", safe ? "#34D399" : "#FBBF24"));
-            if (tweak.RequiresAdmin) header.Children.Add(MakePill("Admin", "#261B38", "#C084FC"));
-            if (tweak.RequiresReboot) header.Children.Add(MakePill("Перезагрузка", "#1E1E1E", "#7DD3FC"));
+            header.Children.Add(MakePill(tweak.RiskBadge, safe ? "#202020" : "#E6E6E6", safe ? "#E6E6E6" : "#080808"));
+            if (tweak.RequiresAdmin) header.Children.Add(MakePill("Admin", "#202020", "#E6E6E6"));
+            if (tweak.RequiresReboot) header.Children.Add(MakePill("Перезагрузка", "#1E1E1E", "#E6E6E6"));
 
             left.Children.Add(header);
             left.Children.Add(new TextBlock
             {
                 Text = tweak.Description,
                 FontSize = 12,
-                Foreground = MakeBrush("#A1A1AA"),
+                Foreground = MakeBrush("#B5B5B5"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 5, 0, 0)
             });
@@ -1220,7 +1238,7 @@ namespace ZenizApp
                 }
                 else
                 {
-                    border.BorderBrush = MakeBrush(tweak.IsApplied ? "#2A3E68" : "#242424");
+                    border.BorderBrush = MakeBrush(tweak.IsApplied ? "#858585" : "#242424");
                 }
             };
             Grid.SetColumn(toggle, 1);
@@ -1362,13 +1380,13 @@ namespace ZenizApp
                 g.Children.Add(chk);
 
                 var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                stack.Children.Add(new TextBlock { Text = opt.Title, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F8FAFC") });
-                stack.Children.Add(new TextBlock { Text = opt.Description, FontSize = 11.5, Foreground = MakeBrush("#A1A1AA"), Margin = new Thickness(0, 2, 0, 0) });
+                stack.Children.Add(new TextBlock { Text = opt.Title, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F7F7F7") });
+                stack.Children.Add(new TextBlock { Text = opt.Description, FontSize = 11.5, Foreground = MakeBrush("#B5B5B5"), Margin = new Thickness(0, 2, 0, 0) });
                 Grid.SetColumn(stack, 1);
                 g.Children.Add(stack);
 
                 string szText = opt.IsRecycleBin ? "Корзина" : (opt.PreviewFiles > 0 ? string.Format("{0} ({1} ф.)", CleanerEngine.FormatBytes(opt.PreviewBytes), opt.PreviewFiles) : "—");
-                var pill = MakePill(szText, "#181818", opt.PreviewBytes > 0 ? "#38BDF8" : "#71717A");
+                var pill = MakePill(szText, "#181818", opt.PreviewBytes > 0 ? "#E6E6E6" : "#989898");
                 Grid.SetColumn(pill, 2);
                 g.Children.Add(pill);
 
@@ -1444,10 +1462,10 @@ namespace ZenizApp
 
                 var left = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
                 var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
-                titleRow.Children.Add(new TextBlock { Text = entry.Name, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F8FAFC") });
-                titleRow.Children.Add(MakePill(entry.SourceLabel, entry.IsMachine ? "#261B38" : "#18283B", entry.IsMachine ? "#C084FC" : "#7DD3FC"));
+                titleRow.Children.Add(new TextBlock { Text = entry.Name, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F7F7F7") });
+                titleRow.Children.Add(MakePill(entry.SourceLabel, "#202020", "#E6E6E6"));
                 left.Children.Add(titleRow);
-                left.Children.Add(new TextBlock { Text = entry.Command, FontSize = 11, Foreground = MakeBrush("#A1A1AA"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0), ToolTip = entry.Command });
+                left.Children.Add(new TextBlock { Text = entry.Command, FontSize = 11, Foreground = MakeBrush("#B5B5B5"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0), ToolTip = entry.Command });
                 Grid.SetColumn(left, 0);
                 g.Children.Add(left);
 
@@ -1499,7 +1517,7 @@ namespace ZenizApp
                 var row = new Border
                 {
                     Background = MakeBrush("#0F0F0F"),
-                    BorderBrush = MakeBrush(u.IsSelected ? "#EF4444" : "#242424"),
+                    BorderBrush = MakeBrush(u.IsSelected ? "#E6E6E6" : "#242424"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(9),
                     Padding = new Thickness(12, 9, 12, 9),
@@ -1518,18 +1536,18 @@ namespace ZenizApp
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 10, 0)
                 };
-                chk.Checked += delegate { localU.IsSelected = true; row.BorderBrush = MakeBrush("#EF4444"); UpdateUwpButtonCount(); };
+                chk.Checked += delegate { localU.IsSelected = true; row.BorderBrush = MakeBrush("#E6E6E6"); UpdateUwpButtonCount(); };
                 chk.Unchecked += delegate { localU.IsSelected = false; row.BorderBrush = MakeBrush("#242424"); UpdateUwpButtonCount(); };
                 Grid.SetColumn(chk, 0);
                 g.Children.Add(chk);
 
                 var st = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                st.Children.Add(new TextBlock { Text = u.Name, FontSize = 12.5, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F8FAFC") });
-                st.Children.Add(new TextBlock { Text = u.PackageFullName, FontSize = 10.5, Foreground = MakeBrush("#71717A"), TextTrimming = TextTrimming.CharacterEllipsis });
+                st.Children.Add(new TextBlock { Text = u.Name, FontSize = 12.5, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F7F7F7") });
+                st.Children.Add(new TextBlock { Text = u.PackageFullName, FontSize = 10.5, Foreground = MakeBrush("#989898"), TextTrimming = TextTrimming.CharacterEllipsis });
                 Grid.SetColumn(st, 1);
                 g.Children.Add(st);
 
-                var badge = MakePill(u.IsRemovable ? "Удаляемое" : "Системное", u.IsRemovable ? "#18283B" : "#281D18", u.IsRemovable ? "#7DD3FC" : "#FBBF24");
+                var badge = MakePill(u.IsRemovable ? "Удаляемое" : "Системное", "#202020", "#E6E6E6");
                 Grid.SetColumn(badge, 2);
                 g.Children.Add(badge);
 
@@ -1613,8 +1631,8 @@ namespace ZenizApp
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 var st = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
-                st.Children.Add(new TextBlock { Text = preset.Name, FontSize = 12.5, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F8FAFC") });
-                st.Children.Add(new TextBlock { Text = preset.Description, FontSize = 11, Foreground = MakeBrush("#A1A1AA"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+                st.Children.Add(new TextBlock { Text = preset.Name, FontSize = 12.5, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F7F7F7") });
+                st.Children.Add(new TextBlock { Text = preset.Description, FontSize = 11, Foreground = MakeBrush("#B5B5B5"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
                 Grid.SetColumn(st, 0);
                 g.Children.Add(st);
 
@@ -1669,13 +1687,13 @@ namespace ZenizApp
             if (blocked > 0)
             {
                 _txtRegFixSummary.Text = string.Format("Обнаружено блокировок в реестре: {0}", blocked);
-                _txtRegFixSummary.Foreground = MakeBrush("#F87171");
+                _txtRegFixSummary.Foreground = MakeBrush("#E6E6E6");
                 foreach (var i in _regFixItems) i.IsSelected = i.IsBlocked;
             }
             else
             {
                 _txtRegFixSummary.Text = "Ограничений реестра не обнаружено — всё в норме";
-                _txtRegFixSummary.Foreground = MakeBrush("#34D399");
+                _txtRegFixSummary.Foreground = MakeBrush("#E6E6E6");
             }
             RenderRegFixGrid();
         }
@@ -1689,7 +1707,7 @@ namespace ZenizApp
                 var card = new Border
                 {
                     Background = MakeBrush("#0F0F0F"),
-                    BorderBrush = MakeBrush(item.IsSelected ? "#5B7CFA" : "#242424"),
+                    BorderBrush = MakeBrush(item.IsSelected ? "#E6E6E6" : "#242424"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(14, 11, 14, 11),
@@ -1707,18 +1725,18 @@ namespace ZenizApp
                     VerticalAlignment = VerticalAlignment.Top,
                     Margin = new Thickness(0, 2, 10, 0)
                 };
-                chk.Checked += delegate { local.IsSelected = true; card.BorderBrush = MakeBrush("#5B7CFA"); };
+                chk.Checked += delegate { local.IsSelected = true; card.BorderBrush = MakeBrush("#E6E6E6"); };
                 chk.Unchecked += delegate { local.IsSelected = false; card.BorderBrush = MakeBrush("#242424"); };
                 Grid.SetColumn(chk, 0);
                 g.Children.Add(chk);
 
                 var st = new StackPanel();
-                st.Children.Add(new TextBlock { Text = item.Title, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F8FAFC") });
-                st.Children.Add(new TextBlock { Text = item.Description, FontSize = 11.5, Foreground = MakeBrush("#A1A1AA"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+                st.Children.Add(new TextBlock { Text = item.Title, FontSize = 13, FontFamily = new FontFamily("Segoe UI Semibold"), Foreground = MakeBrush("#F7F7F7") });
+                st.Children.Add(new TextBlock { Text = item.Description, FontSize = 11.5, Foreground = MakeBrush("#B5B5B5"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
                 Grid.SetColumn(st, 1);
                 g.Children.Add(st);
 
-                var badge = MakePill(item.IsBlocked ? "Заблокировано" : "В норме", item.IsBlocked ? "#36181F" : "#102B24", item.IsBlocked ? "#FCA5A5" : "#34D399");
+                var badge = MakePill(item.IsBlocked ? "Заблокировано" : "В норме", "#202020", "#E6E6E6");
                 badge.VerticalAlignment = VerticalAlignment.Top;
                 Grid.SetColumn(badge, 2);
                 g.Children.Add(badge);
@@ -1760,36 +1778,36 @@ namespace ZenizApp
             string scheme = CustomizationManager.GetActiveCursorSchemeName();
             if (scheme.Equals(CustomizationManager.DarkSchemeName, StringComparison.OrdinalIgnoreCase))
             {
-                _badgeCursorStatus.Background = MakeBrush("#0E352B");
+                _badgeCursorStatus.Background = MakeBrush("#202020");
                 _txtCursorStatus.Text = "Активен: Dark";
-                _txtCursorStatus.Foreground = MakeBrush("#34D399");
+                _txtCursorStatus.Foreground = MakeBrush("#E6E6E6");
             }
             else if (scheme.Equals(CustomizationManager.LightSchemeName, StringComparison.OrdinalIgnoreCase))
             {
-                _badgeCursorStatus.Background = MakeBrush("#18293D");
+                _badgeCursorStatus.Background = MakeBrush("#202020");
                 _txtCursorStatus.Text = "Активен: Light";
-                _txtCursorStatus.Foreground = MakeBrush("#7DD3FC");
+                _txtCursorStatus.Foreground = MakeBrush("#E6E6E6");
             }
             else
             {
                 _badgeCursorStatus.Background = MakeBrush("#1F1F1F");
                 _txtCursorStatus.Text = scheme;
-                _txtCursorStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtCursorStatus.Foreground = MakeBrush("#B5B5B5");
             }
 
             var ttb = CustomizationManager.GetTranslucentTbState();
             if (ttb.IsInstalled)
             {
-                _badgeTtbStatus.Background = MakeBrush(ttb.IsRunning ? "#0E352B" : "#18293D");
+                _badgeTtbStatus.Background = MakeBrush("#202020");
                 _txtTtbStatus.Text = ttb.IsRunning ? "Запущен" : "Установлен";
-                _txtTtbStatus.Foreground = MakeBrush(ttb.IsRunning ? "#34D399" : "#7DD3FC");
+                _txtTtbStatus.Foreground = MakeBrush("#E6E6E6");
                 _btnTtbInstall.Content = "Обновить (GitHub)";
             }
             else
             {
                 _badgeTtbStatus.Background = MakeBrush("#1F1F1F");
                 _txtTtbStatus.Text = "Не установлен";
-                _txtTtbStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtTtbStatus.Foreground = MakeBrush("#B5B5B5");
                 _btnTtbInstall.Content = "Скачать с GitHub";
             }
 
@@ -1805,16 +1823,16 @@ namespace ZenizApp
             var wh = CustomizationManager.GetWindhawkState();
             if (wh.IsInstalled)
             {
-                _badgeWindhawkStatus.Background = MakeBrush(wh.IsRunning ? "#0E352B" : "#221433");
+                _badgeWindhawkStatus.Background = MakeBrush("#202020");
                 _txtWindhawkStatus.Text = wh.IsRunning ? "Запущен" : "Установлен";
-                _txtWindhawkStatus.Foreground = MakeBrush(wh.IsRunning ? "#34D399" : "#C084FC");
+                _txtWindhawkStatus.Foreground = MakeBrush("#E6E6E6");
                 _btnWindhawkInstall.Content = "Переустановить";
             }
             else
             {
                 _badgeWindhawkStatus.Background = MakeBrush("#1F1F1F");
                 _txtWindhawkStatus.Text = "Не установлен";
-                _txtWindhawkStatus.Foreground = MakeBrush("#A1A1AA");
+                _txtWindhawkStatus.Foreground = MakeBrush("#B5B5B5");
                 _btnWindhawkInstall.Content = "Установить";
             }
             _btnWindhawkLaunch.IsEnabled = wh.IsInstalled && !_isBusy;
@@ -1939,7 +1957,7 @@ namespace ZenizApp
             _win.Dispatcher.BeginInvoke(new Action(delegate
             {
                 _txtStatusMessage.Text = text ?? "";
-                _statusDot.Fill = MakeBrush(active ? "#38BDF8" : "#10B981");
+                _statusDot.Fill = MakeBrush("#E6E6E6");
                 if (active)
                 {
                     _mainProgressBar.Visibility = Visibility.Visible;
@@ -1973,11 +1991,11 @@ namespace ZenizApp
             string prefix, colorHex;
             switch (level)
             {
-                case LogLevel.Success: prefix = "[OK]"; colorHex = "#34D399"; break;
-                case LogLevel.Warning: prefix = "[WARN]"; colorHex = "#FBBF24"; break;
-                case LogLevel.Error: prefix = "[ERR]"; colorHex = "#F87171"; break;
-                case LogLevel.Command: prefix = "[CMD]"; colorHex = "#7DD3FC"; break;
-                default: prefix = "[INFO]"; colorHex = "#D4D4D8"; break;
+                case LogLevel.Success: prefix = "[OK]"; colorHex = "#E6E6E6"; break;
+                case LogLevel.Warning: prefix = "[WARN]"; colorHex = "#E6E6E6"; break;
+                case LogLevel.Error: prefix = "[ERR]"; colorHex = "#E6E6E6"; break;
+                case LogLevel.Command: prefix = "[CMD]"; colorHex = "#E6E6E6"; break;
+                default: prefix = "[INFO]"; colorHex = "#E6E6E6"; break;
             }
 
             string fullLine = string.Format("{0} {1} {2}", stamp, prefix, message);
